@@ -1,0 +1,2865 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Proxmox VE API",
+    "version": "9.3.1",
+    "description": "The APIs covered by the go-proxmox SDK, with the Go method to call for each. Based on Proxmox VE 9.3.1.\n\nBooleans are 0 or 1. PVE is written in Perl and may send a number as a string or a string as a number, such as \"100\" instead of 100."
+  },
+  "servers": [
+    {
+      "url": "https://{host}:8006/api2/json",
+      "variables": {
+        "host": {
+          "default": "localhost",
+          "description": "Host name or IP address of the server."
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Node",
+      "description": "Reads the nodes of the cluster."
+    },
+    {
+      "name": "Storage",
+      "description": "Reads the storages of a node."
+    },
+    {
+      "name": "VM",
+      "description": "Manages virtual machines.\n\nMethods that change a VM only start a task and return its UPID (unique task ID). They do not wait for the task to finish, so a nil error does not mean that the task succeeded."
+    }
+  ],
+  "paths": {
+    "/nodes": {
+      "get": {
+        "tags": [
+          "Node"
+        ],
+        "operationId": "Node.List",
+        "summary": "Lists the nodes of the cluster",
+        "description": "**Go:** `client.Node.List(ctx)`\n\n**Permissions:** Accessible by all authenticated users.\n\n**Upstream:** pve-manager PVE/API2/Nodes.pm (index of PVE::API2::Nodes)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Node"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu": {
+      "get": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.List",
+        "summary": "Lists the virtual machines of a node",
+        "description": "**Go:** `client.VM.List(ctx, node)`\n\n**Permissions:** Only list VMs where you have VM.Audit permissions on /vms/&lt;vmid&gt;.\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (vmlist)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/VM"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Create",
+        "summary": "Creates or restores a virtual machine",
+        "description": "**Go:** `client.VM.Create(ctx, node, params)`\n\n**Permissions:** You need 'VM.Allocate' permissions on /vms/{vmid} or on the VM pool /pool/{pool}. For restore (option 'archive'), it is enough if the user has 'VM.Backup' permission and the VM already exists. If you create disks you need 'Datastore.AllocateSpace' on any used storage. If you use a bridge/vlan, you need 'SDN.Use' on any used bridge/vlan.\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (create_vm)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VMCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}": {
+      "delete": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Delete",
+        "summary": "Destroys the VM and all used/owned volumes",
+        "description": "Removes any VM specific permissions and firewall rules.\n\n**Go:** `client.VM.Delete(ctx, node, vmid, params)`\n\n**Permissions:** VM.Allocate on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (destroy_vm)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "purge",
+            "in": "query",
+            "required": false,
+            "description": "Remove VMID from configurations, like backup & replication jobs and HA.",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            }
+          },
+          {
+            "name": "destroy-unreferenced-disks",
+            "in": "query",
+            "required": false,
+            "description": "If set, destroy additionally all disks not referenced in the config but with a matching VMID from all enabled storages.",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/clone": {
+      "post": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Clone",
+        "summary": "Creates a copy of a virtual machine or template",
+        "description": "**Go:** `client.VM.Clone(ctx, node, vmid, params)`\n\n**Permissions:** You need 'VM.Clone' permissions on /vms/{vmid}, and 'VM.Allocate' permissions on /vms/{newid} (or on the VM pool /pool/{pool}). You also need 'Datastore.AllocateSpace' on any used storage and 'SDN.Use' on any used bridge/vnet.\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (clone_vm)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VMClone"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/config": {
+      "get": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Config",
+        "summary": "Gets the virtual machine configuration with pending configuration changes applied",
+        "description": "**Go:** `client.VM.Config(ctx, node, vmid)`\n\n**Permissions:** VM.Audit on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (vm_config)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/VMConfig"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Update",
+        "summary": "Sets virtual machine options (asynchronous API)",
+        "description": "**Go:** `client.VM.Update(ctx, node, vmid, params)`\n\n**Permissions:** Any of VM.Config.Disk, VM.Config.CDROM, VM.Config.CPU, VM.Config.Memory, VM.Config.Network, VM.Config.HWType, VM.Config.Options, VM.Config.Cloudinit on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (update_vm_async)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VMUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/migrate": {
+      "post": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Migrate",
+        "summary": "Migrates the virtual machine",
+        "description": "Creates a new migration task.\n\n**Go:** `client.VM.Migrate(ctx, node, vmid, params)`\n\n**Permissions:** VM.Migrate on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (migrate_vm)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VMMigrate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/snapshot": {
+      "get": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Snapshots",
+        "summary": "Lists all snapshots of a VM",
+        "description": "**Go:** `client.VM.Snapshots(ctx, node, vmid)`\n\n**Permissions:** VM.Audit on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (snapshot_list)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Snapshot"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.CreateSnapshot",
+        "summary": "Creates a snapshot of a VM",
+        "description": "**Go:** `client.VM.CreateSnapshot(ctx, node, vmid, params)`\n\n**Permissions:** VM.Snapshot on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (snapshot)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnapshotCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/snapshot/{snapname}": {
+      "delete": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.DeleteSnapshot",
+        "summary": "Deletes a VM snapshot",
+        "description": "**Go:** `client.VM.DeleteSnapshot(ctx, node, vmid, snapname)`\n\n**Permissions:** VM.Snapshot on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (delsnapshot)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "snapname",
+            "in": "path",
+            "required": true,
+            "description": "The name of the snapshot.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/snapshot/{snapname}/rollback": {
+      "post": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.RollbackSnapshot",
+        "summary": "Rolls back a VM to the specified snapshot",
+        "description": "**Go:** `client.VM.RollbackSnapshot(ctx, node, vmid, snapname)`\n\n**Permissions:** Any of VM.Snapshot, VM.Snapshot.Rollback on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (rollback)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "snapname",
+            "in": "path",
+            "required": true,
+            "description": "The name of the snapshot.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/status/current": {
+      "get": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Status",
+        "summary": "Gets the status of a virtual machine",
+        "description": "**Go:** `client.VM.Status(ctx, node, vmid)`\n\n**Permissions:** VM.Audit on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (vm_status)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/VMStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/status/reboot": {
+      "post": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Reboot",
+        "summary": "Reboots the VM by shutting it down, and starting it again",
+        "description": "Applies pending changes.\n\n**Go:** `client.VM.Reboot(ctx, node, vmid)`\n\n**Permissions:** VM.PowerMgmt on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (vm_reboot)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/status/shutdown": {
+      "post": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Shutdown",
+        "summary": "Shuts down the virtual machine",
+        "description": "This is similar to pressing the power button on a physical machine. This will send an ACPI event for the guest OS, which should then proceed to a clean shutdown.\n\n**Go:** `client.VM.Shutdown(ctx, node, vmid, params)`\n\n**Permissions:** VM.PowerMgmt on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (vm_shutdown)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VMShutdown"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/status/start": {
+      "post": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Start",
+        "summary": "Starts the virtual machine",
+        "description": "**Go:** `client.VM.Start(ctx, node, vmid)`\n\n**Permissions:** VM.PowerMgmt on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (vm_start)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/qemu/{vmid}/status/stop": {
+      "post": {
+        "tags": [
+          "VM"
+        ],
+        "operationId": "VM.Stop",
+        "summary": "Stops the virtual machine",
+        "description": "The qemu process will exit immediately. This is akin to pulling the power plug of a running computer and may damage the VM data.\n\n**Go:** `client.VM.Stop(ctx, node, vmid)`\n\n**Permissions:** VM.PowerMgmt on /vms/{vmid}\n\n**Upstream:** qemu-server src/PVE/API2/Qemu.pm (vm_stop)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "path",
+            "required": true,
+            "description": "The (unique) ID of the VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "string",
+                      "description": "UPID (unique task ID) of the started task."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/status": {
+      "get": {
+        "tags": [
+          "Node"
+        ],
+        "operationId": "Node.Status",
+        "summary": "Gets the status of a node",
+        "description": "**Go:** `client.Node.Status(ctx, node)`\n\n**Permissions:** Sys.Audit on /nodes/{node}\n\n**Upstream:** pve-manager PVE/API2/Nodes.pm (status)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/NodeStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/storage": {
+      "get": {
+        "tags": [
+          "Storage"
+        ],
+        "operationId": "Storage.List",
+        "summary": "Lists the storages of a node with their status",
+        "description": "**Go:** `client.Storage.List(ctx, node)`\n\n**Permissions:** Only list entries where you have 'Datastore.Audit' or 'Datastore.AllocateSpace' permissions on '/storage/&lt;storage&gt;'.\n\n**Upstream:** pve-storage src/PVE/API2/Storage/Status.pm (index)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Storage"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/storage/{storage}/content": {
+      "get": {
+        "tags": [
+          "Storage"
+        ],
+        "operationId": "Storage.Content",
+        "summary": "Lists the content of a storage",
+        "description": "**Go:** `client.Storage.Content(ctx, node, storage, params)`\n\n**Permissions:** Any of Datastore.Audit, Datastore.AllocateSpace on /storage/{storage}\n\n**Upstream:** pve-storage src/PVE/API2/Storage/Content.pm (index)",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "description": "The cluster node name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "storage",
+            "in": "path",
+            "required": true,
+            "description": "The storage identifier.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "content",
+            "in": "query",
+            "required": false,
+            "description": "Only list content of this type.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vmid",
+            "in": "query",
+            "required": false,
+            "description": "Only list images for this VM.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Volume"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was rejected or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "Why the request was rejected or failed."
+                    },
+                    "errors": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "description": "The invalid parameters, and why each is invalid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Boot": {
+        "type": "object",
+        "description": "Boot is the boot mode of a node.",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "Through which firmware the system got booted: efi or legacy-bios."
+          },
+          "secureboot": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Whether the system is booted in secure mode. Only applicable for the \"efi\" mode."
+          }
+        }
+      },
+      "CPUInfo": {
+        "type": "object",
+        "description": "CPUInfo is the CPU of a node.",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The CPU model."
+          },
+          "vendor": {
+            "type": "string",
+            "description": "The CPU vendor. Not in the official API schema."
+          },
+          "family": {
+            "type": "string",
+            "description": "The CPU family. Not in the official API schema."
+          },
+          "flags": {
+            "type": "string",
+            "description": "The CPU flags, separated by spaces. Not in the official API schema."
+          },
+          "mhz": {
+            "type": "number",
+            "description": "Clock speed in MHz. PVE sends the number as a string. Not in the official API schema."
+          },
+          "sockets": {
+            "type": "integer",
+            "description": "The number of CPU sockets."
+          },
+          "cores": {
+            "type": "integer",
+            "description": "The number of physical cores of the CPU."
+          },
+          "cpus": {
+            "type": "integer",
+            "description": "The number of logical threads of the CPU."
+          },
+          "hvm": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Whether the CPU supports hardware virtualization. Not in the official API schema."
+          },
+          "user_hz": {
+            "type": "integer",
+            "description": "Clock ticks per second of the kernel. Not in the official API schema."
+          }
+        }
+      },
+      "Kernel": {
+        "type": "object",
+        "description": "Kernel is the currently booted kernel of a node.",
+        "properties": {
+          "sysname": {
+            "type": "string",
+            "description": "OS kernel name (e.g., \"Linux\")."
+          },
+          "release": {
+            "type": "string",
+            "description": "OS kernel release (e.g., \"6.8.0\")."
+          },
+          "version": {
+            "type": "string",
+            "description": "OS kernel version with build info."
+          },
+          "machine": {
+            "type": "string",
+            "description": "Hardware (architecture) type."
+          }
+        }
+      },
+      "Node": {
+        "type": "object",
+        "description": "Node is a node in the list of the cluster. Usage values are 0 if the node is offline or if you do not have the Sys.Audit permission on it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Resource ID in the form node/NAME. Not in the official API schema."
+          },
+          "node": {
+            "type": "string",
+            "description": "The cluster node name."
+          },
+          "type": {
+            "type": "string",
+            "description": "Always node. Not in the official API schema."
+          },
+          "status": {
+            "type": "string",
+            "description": "Node status: unknown, online or offline."
+          },
+          "level": {
+            "type": "string",
+            "description": "Support level."
+          },
+          "ssl_fingerprint": {
+            "type": "string",
+            "description": "The SSL fingerprint for the node certificate."
+          },
+          "uptime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Node uptime in seconds."
+          },
+          "cpu": {
+            "type": "number",
+            "description": "CPU utilization, as a fraction (0 to 1)."
+          },
+          "maxcpu": {
+            "type": "integer",
+            "description": "Number of available CPUs."
+          },
+          "mem": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Used memory in bytes."
+          },
+          "maxmem": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Total memory in bytes."
+          },
+          "disk": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Used space of the root file system in bytes. Not in the official API schema."
+          },
+          "maxdisk": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Size of the root file system in bytes. Not in the official API schema."
+          }
+        }
+      },
+      "NodeKSM": {
+        "type": "object",
+        "description": "NodeKSM is the state of kernel same-page merging (KSM) of a node.",
+        "properties": {
+          "shared": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Shared memory in bytes. Not in the official API schema."
+          }
+        }
+      },
+      "NodeMemory": {
+        "type": "object",
+        "description": "NodeMemory is the memory usage of a node.",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The total memory in bytes."
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The used memory in bytes."
+          },
+          "free": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The free memory in bytes."
+          },
+          "available": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The available memory in bytes."
+          }
+        }
+      },
+      "NodeRootFS": {
+        "type": "object",
+        "description": "NodeRootFS is the usage of the root filesystem of a node.",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The total size of the root filesystem in bytes."
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The used bytes in the root filesystem."
+          },
+          "free": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The free bytes on the root filesystem."
+          },
+          "avail": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The available bytes in the root filesystem."
+          }
+        }
+      },
+      "NodeStatus": {
+        "type": "object",
+        "description": "NodeStatus is the status of a node.",
+        "properties": {
+          "uptime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The uptime of the system (including time spent in suspend), in seconds."
+          },
+          "idle": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Sum of how much time each core has spent idle, in seconds."
+          },
+          "pveversion": {
+            "type": "string",
+            "description": "The PVE version string."
+          },
+          "kversion": {
+            "type": "string",
+            "description": "Kernel name, release and version in one string. Not in the official API schema."
+          },
+          "current-kernel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Kernel"
+              }
+            ],
+            "description": "Meta-information about the currently booted kernel of this node."
+          },
+          "boot-info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Boot"
+              }
+            ],
+            "description": "Meta-information about the boot mode."
+          },
+          "cpu": {
+            "type": "number",
+            "description": "Current CPU usage, as a fraction (0 to 1)."
+          },
+          "wait": {
+            "type": "number",
+            "description": "Fraction of time spent waiting for IO (0 to 1). Not in the official API schema."
+          },
+          "cpuinfo": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CPUInfo"
+              }
+            ],
+            "description": "Information about the CPU."
+          },
+          "loadavg": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "An array of load avg for 1, 5 and 15 minutes respectively. PVE sends the numbers as strings."
+          },
+          "memory": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeMemory"
+              }
+            ],
+            "description": "Memory usage."
+          },
+          "swap": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeSwap"
+              }
+            ],
+            "description": "Swap usage. Not in the official API schema."
+          },
+          "ksm": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeKSM"
+              }
+            ],
+            "description": "State of kernel same-page merging (KSM). Not in the official API schema."
+          },
+          "rootfs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeRootFS"
+              }
+            ],
+            "description": "Usage of the root filesystem."
+          }
+        }
+      },
+      "NodeSwap": {
+        "type": "object",
+        "description": "NodeSwap is the swap usage of a node.",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The total swap in bytes. Not in the official API schema."
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The used swap in bytes. Not in the official API schema."
+          },
+          "free": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The free swap in bytes. Not in the official API schema."
+          }
+        }
+      },
+      "Snapshot": {
+        "type": "object",
+        "description": "Snapshot is a snapshot of a virtual machine.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Snapshot identifier. Value 'current' identifies the current VM."
+          },
+          "description": {
+            "type": "string",
+            "description": "Snapshot description."
+          },
+          "parent": {
+            "type": "string",
+            "description": "Parent snapshot identifier."
+          },
+          "snaptime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Snapshot creation time, in seconds since the UNIX epoch."
+          },
+          "vmstate": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Whether the snapshot includes the RAM of the VM."
+          },
+          "snapstate": {
+            "type": "string",
+            "description": "Set to prepare or delete while the snapshot is being created or deleted. Not in the official API schema."
+          },
+          "running": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Whether the VM is running. Only set for 'current'. Not in the official API schema."
+          },
+          "digest": {
+            "type": "string",
+            "description": "SHA1 digest of the configuration file. Only set for 'current'. Not in the official API schema."
+          }
+        }
+      },
+      "SnapshotCreate": {
+        "type": "object",
+        "description": "SnapshotCreate holds the parameters of VMService.CreateSnapshot.",
+        "required": [
+          "snapname"
+        ],
+        "properties": {
+          "snapname": {
+            "type": "string",
+            "description": "The name of the snapshot."
+          },
+          "description": {
+            "type": "string",
+            "description": "A textual description or comment."
+          },
+          "vmstate": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Include the RAM of the VM in the snapshot."
+          }
+        }
+      },
+      "Storage": {
+        "type": "object",
+        "description": "Storage is the status of a storage on a node. Sizes are 0 if the storage is not accessible.",
+        "properties": {
+          "storage": {
+            "type": "string",
+            "description": "The storage identifier."
+          },
+          "type": {
+            "type": "string",
+            "description": "Storage type."
+          },
+          "content": {
+            "type": "string",
+            "description": "Allowed storage content types, separated by commas."
+          },
+          "enabled": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Whether the storage is enabled."
+          },
+          "active": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Whether the storage is accessible."
+          },
+          "shared": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Whether the storage is configured as shared between nodes."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Total storage space in bytes."
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Used storage space in bytes."
+          },
+          "avail": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Available storage space in bytes."
+          },
+          "used_fraction": {
+            "type": "number",
+            "description": "Used fraction (used/total)."
+          }
+        }
+      },
+      "VM": {
+        "type": "object",
+        "description": "VM is a virtual machine in the list of a node.",
+        "properties": {
+          "vmid": {
+            "type": "integer",
+            "description": "The (unique) ID of the VM."
+          },
+          "name": {
+            "type": "string",
+            "description": "VM (host)name."
+          },
+          "status": {
+            "type": "string",
+            "description": "QEMU process status: stopped or running."
+          },
+          "template": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Determines if the guest is a template."
+          },
+          "tags": {
+            "type": "string",
+            "description": "The current configured tags, if any."
+          },
+          "lock": {
+            "type": "string",
+            "description": "The current config lock, if any."
+          },
+          "pid": {
+            "type": "integer",
+            "description": "PID of the QEMU process, if the VM is running."
+          },
+          "uptime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Uptime in seconds."
+          },
+          "cpu": {
+            "type": "number",
+            "description": "Current CPU usage, as a fraction of all CPUs of the VM (0 to 1)."
+          },
+          "cpus": {
+            "type": "integer",
+            "description": "Maximum usable CPUs."
+          },
+          "mem": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Currently used memory in bytes. Does not take into account kernel same-page merging (KSM). Uses information from ballooning when available."
+          },
+          "memhost": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Current memory usage on the host. Does not take into account kernel same-page merging (KSM)."
+          },
+          "maxmem": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Maximum memory in bytes."
+          },
+          "balloon_min": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Minimum memory in bytes when ballooning is used. Not in the official API schema."
+          },
+          "shares": {
+            "type": "integer",
+            "description": "Memory shares for auto-ballooning. Not in the official API schema."
+          },
+          "disk": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Always 0, because no information is available. Not in the official API schema."
+          },
+          "maxdisk": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Root disk size in bytes."
+          },
+          "netin": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The amount of traffic in bytes that was sent to the guest over the network since it was started."
+          },
+          "netout": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The amount of traffic in bytes that was sent from the guest over the network since it was started."
+          },
+          "serial": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Guest has serial device configured."
+          },
+          "pressurecpusome": {
+            "type": "number",
+            "description": "CPU Some pressure stall average over the last 10 seconds."
+          },
+          "pressurecpufull": {
+            "type": "number",
+            "description": "CPU Full pressure stall average over the last 10 seconds."
+          },
+          "pressureiosome": {
+            "type": "number",
+            "description": "IO Some pressure stall average over the last 10 seconds."
+          },
+          "pressureiofull": {
+            "type": "number",
+            "description": "IO Full pressure stall average over the last 10 seconds."
+          },
+          "pressurememorysome": {
+            "type": "number",
+            "description": "Memory Some pressure stall average over the last 10 seconds."
+          },
+          "pressurememoryfull": {
+            "type": "number",
+            "description": "Memory Full pressure stall average over the last 10 seconds."
+          }
+        }
+      },
+      "VMClone": {
+        "type": "object",
+        "description": "VMClone holds the parameters of VMService.Clone.",
+        "required": [
+          "newid"
+        ],
+        "properties": {
+          "newid": {
+            "type": "integer",
+            "description": "VMID for the clone."
+          },
+          "name": {
+            "type": "string",
+            "description": "Set a name for the new VM."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description for the new VM."
+          },
+          "full": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Create a full copy of all disks. This is always done when you clone a normal VM. For VM templates, we try to create a linked clone by default."
+          },
+          "target": {
+            "type": "string",
+            "description": "Target node. Only allowed if the original VM is on shared storage."
+          },
+          "storage": {
+            "type": "string",
+            "description": "Target storage for full clone."
+          },
+          "format": {
+            "type": "string",
+            "description": "Target disk format: raw, qcow2 or vmdk. Only valid for full clone. If the target storage does not support the format, the storage's default format is used instead."
+          },
+          "pool": {
+            "type": "string",
+            "description": "Add the new VM to the specified pool."
+          },
+          "snapname": {
+            "type": "string",
+            "description": "Name of the snapshot to clone. If empty, the current state is cloned."
+          }
+        }
+      },
+      "VMConfig": {
+        "type": "object",
+        "description": "VMConfig is the configuration of a virtual machine.\n\nOnly commonly used options have a field. All others, such as net0 or scsi0, are in Options.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Set a name for the VM. Only used on the configuration web interface."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description for the VM. Shown in the web-interface VM's summary. This is saved as comment inside the configuration file."
+          },
+          "tags": {
+            "type": "string",
+            "description": "Tags of the VM. This is only meta information."
+          },
+          "cores": {
+            "type": "integer",
+            "description": "The number of cores per socket."
+          },
+          "sockets": {
+            "type": "integer",
+            "description": "The number of CPU sockets."
+          },
+          "cpu": {
+            "type": "string",
+            "description": "Emulated CPU type."
+          },
+          "memory": {
+            "type": "string",
+            "description": "Memory properties. The plain form is the size in MiB, such as \"4096\"."
+          },
+          "ostype": {
+            "type": "string",
+            "description": "Specify guest operating system. One of other, wxp, w2k, w2k3, w2k8, wvista, win7, win8, win10, win11, l24, l26, solaris."
+          },
+          "bios": {
+            "type": "string",
+            "description": "Select BIOS implementation: seabios or ovmf."
+          },
+          "machine": {
+            "type": "string",
+            "description": "Specify the QEMU machine."
+          },
+          "boot": {
+            "type": "string",
+            "description": "Specify guest boot order with the 'order=' sub-property, such as order=scsi0;net0. Usage with no key or 'legacy=' is deprecated."
+          },
+          "scsihw": {
+            "type": "string",
+            "description": "SCSI controller model. One of lsi, lsi53c810, virtio-scsi-pci, virtio-scsi-single, megasas, pvscsi."
+          },
+          "agent": {
+            "type": "string",
+            "description": "Enable/disable communication with the QEMU Guest Agent and its properties."
+          },
+          "onboot": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Specifies whether a VM will be started during system bootup."
+          },
+          "protection": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Sets the protection flag of the VM. This will disable the remove VM and remove disk operations."
+          },
+          "template": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Enable/disable Template."
+          },
+          "digest": {
+            "type": "string",
+            "description": "SHA1 digest of the configuration file. When updating, prevents changes if the current configuration file has a different digest. Not accepted when creating a VM."
+          }
+        },
+        "additionalProperties": {
+          "description": "All other options, by their official name, such as net0, scsi0 or balloon. They are listed on https://pve.proxmox.com/pve-docs/qm.conf.5.html. The value of sshkeys must be URL-encoded.",
+          "type": "string"
+        }
+      },
+      "VMCreate": {
+        "type": "object",
+        "description": "VMCreate holds the parameters of VMService.Create.\n\nDo not pass the result of VMService.Config as it is. It has options that PVE does not accept here.",
+        "required": [
+          "vmid"
+        ],
+        "properties": {
+          "vmid": {
+            "type": "integer",
+            "description": "The (unique) ID of the VM."
+          },
+          "storage": {
+            "type": "string",
+            "description": "Default storage."
+          },
+          "pool": {
+            "type": "string",
+            "description": "Add the VM to the specified pool."
+          },
+          "start": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Start VM after it was created successfully."
+          },
+          "name": {
+            "type": "string",
+            "description": "Set a name for the VM. Only used on the configuration web interface."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description for the VM. Shown in the web-interface VM's summary. This is saved as comment inside the configuration file."
+          },
+          "tags": {
+            "type": "string",
+            "description": "Tags of the VM. This is only meta information."
+          },
+          "cores": {
+            "type": "integer",
+            "description": "The number of cores per socket."
+          },
+          "sockets": {
+            "type": "integer",
+            "description": "The number of CPU sockets."
+          },
+          "cpu": {
+            "type": "string",
+            "description": "Emulated CPU type."
+          },
+          "memory": {
+            "type": "string",
+            "description": "Memory properties. The plain form is the size in MiB, such as \"4096\"."
+          },
+          "ostype": {
+            "type": "string",
+            "description": "Specify guest operating system. One of other, wxp, w2k, w2k3, w2k8, wvista, win7, win8, win10, win11, l24, l26, solaris."
+          },
+          "bios": {
+            "type": "string",
+            "description": "Select BIOS implementation: seabios or ovmf."
+          },
+          "machine": {
+            "type": "string",
+            "description": "Specify the QEMU machine."
+          },
+          "boot": {
+            "type": "string",
+            "description": "Specify guest boot order with the 'order=' sub-property, such as order=scsi0;net0. Usage with no key or 'legacy=' is deprecated."
+          },
+          "scsihw": {
+            "type": "string",
+            "description": "SCSI controller model. One of lsi, lsi53c810, virtio-scsi-pci, virtio-scsi-single, megasas, pvscsi."
+          },
+          "agent": {
+            "type": "string",
+            "description": "Enable/disable communication with the QEMU Guest Agent and its properties."
+          },
+          "onboot": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Specifies whether a VM will be started during system bootup."
+          },
+          "protection": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Sets the protection flag of the VM. This will disable the remove VM and remove disk operations."
+          },
+          "template": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Enable/disable Template."
+          },
+          "digest": {
+            "type": "string",
+            "description": "SHA1 digest of the configuration file. When updating, prevents changes if the current configuration file has a different digest. Not accepted when creating a VM."
+          }
+        },
+        "additionalProperties": {
+          "description": "All other options, by their official name, such as net0, scsi0 or balloon. They are listed on https://pve.proxmox.com/pve-docs/qm.conf.5.html. The value of sshkeys must be URL-encoded.",
+          "type": "string"
+        }
+      },
+      "VMHA": {
+        "type": "object",
+        "description": "VMHA is the HA manager service status of a virtual machine.",
+        "properties": {
+          "managed": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Whether the VM is managed by the HA manager. Not in the official API schema."
+          },
+          "state": {
+            "type": "string",
+            "description": "State of the HA service, if managed. Not in the official API schema."
+          }
+        }
+      },
+      "VMMigrate": {
+        "type": "object",
+        "description": "VMMigrate holds the parameters of VMService.Migrate.",
+        "required": [
+          "target"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "Target node."
+          },
+          "online": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Use online/live migration if VM is running. Ignored if VM is stopped."
+          },
+          "with-local-disks": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Enable live storage migration for local disks."
+          },
+          "targetstorage": {
+            "type": "string",
+            "description": "Mapping from source to target storages. Providing only a single storage ID maps all source storages to that storage. Providing the special value '1' will map each source storage to itself."
+          }
+        }
+      },
+      "VMNIC": {
+        "type": "object",
+        "description": "VMNIC is the traffic of one network device of a virtual machine.",
+        "properties": {
+          "netin": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bytes sent to the guest. Not in the official API schema."
+          },
+          "netout": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bytes sent from the guest. Not in the official API schema."
+          }
+        }
+      },
+      "VMShutdown": {
+        "type": "object",
+        "description": "VMShutdown holds the parameters of VMService.Shutdown.",
+        "properties": {
+          "timeout": {
+            "type": "integer",
+            "description": "Maximum time to wait for the VM to shut down, in seconds."
+          },
+          "forceStop": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Stop the VM forcibly if it fails to shut down in time."
+          }
+        }
+      },
+      "VMStatus": {
+        "type": "object",
+        "description": "VMStatus is the detailed status of a virtual machine.",
+        "properties": {
+          "vmid": {
+            "type": "integer",
+            "description": "The (unique) ID of the VM."
+          },
+          "name": {
+            "type": "string",
+            "description": "VM (host)name."
+          },
+          "status": {
+            "type": "string",
+            "description": "QEMU process status: stopped or running."
+          },
+          "template": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Determines if the guest is a template."
+          },
+          "tags": {
+            "type": "string",
+            "description": "The current configured tags, if any."
+          },
+          "lock": {
+            "type": "string",
+            "description": "The current config lock, if any."
+          },
+          "pid": {
+            "type": "integer",
+            "description": "PID of the QEMU process, if the VM is running."
+          },
+          "uptime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Uptime in seconds."
+          },
+          "cpu": {
+            "type": "number",
+            "description": "Current CPU usage, as a fraction of all CPUs of the VM (0 to 1)."
+          },
+          "cpus": {
+            "type": "integer",
+            "description": "Maximum usable CPUs."
+          },
+          "mem": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Currently used memory in bytes. Does not take into account kernel same-page merging (KSM). Uses information from ballooning when available."
+          },
+          "memhost": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Current memory usage on the host. Does not take into account kernel same-page merging (KSM)."
+          },
+          "maxmem": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Maximum memory in bytes."
+          },
+          "balloon_min": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Minimum memory in bytes when ballooning is used. Not in the official API schema."
+          },
+          "shares": {
+            "type": "integer",
+            "description": "Memory shares for auto-ballooning. Not in the official API schema."
+          },
+          "disk": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Always 0, because no information is available. Not in the official API schema."
+          },
+          "maxdisk": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Root disk size in bytes."
+          },
+          "netin": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The amount of traffic in bytes that was sent to the guest over the network since it was started."
+          },
+          "netout": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The amount of traffic in bytes that was sent from the guest over the network since it was started."
+          },
+          "serial": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Guest has serial device configured."
+          },
+          "pressurecpusome": {
+            "type": "number",
+            "description": "CPU Some pressure stall average over the last 10 seconds."
+          },
+          "pressurecpufull": {
+            "type": "number",
+            "description": "CPU Full pressure stall average over the last 10 seconds."
+          },
+          "pressureiosome": {
+            "type": "number",
+            "description": "IO Some pressure stall average over the last 10 seconds."
+          },
+          "pressureiofull": {
+            "type": "number",
+            "description": "IO Full pressure stall average over the last 10 seconds."
+          },
+          "pressurememorysome": {
+            "type": "number",
+            "description": "Memory Some pressure stall average over the last 10 seconds."
+          },
+          "pressurememoryfull": {
+            "type": "number",
+            "description": "Memory Full pressure stall average over the last 10 seconds."
+          },
+          "qmpstatus": {
+            "type": "string",
+            "description": "VM run state from the 'query-status' QMP monitor command."
+          },
+          "running-machine": {
+            "type": "string",
+            "description": "The currently running machine type (if running)."
+          },
+          "running-qemu": {
+            "type": "string",
+            "description": "The QEMU version the VM is currently using (if running)."
+          },
+          "diskread": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The amount of bytes the guest read from its block devices since the guest was started. (Note: This info is not available for all storage types.)"
+          },
+          "diskwrite": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The amount of bytes the guest wrote to its block devices since the guest was started. (Note: This info is not available for all storage types.)"
+          },
+          "balloon": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Memory in bytes currently assigned by the balloon device. Not in the official API schema."
+          },
+          "freemem": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Free memory in bytes reported by the guest. Not in the official API schema."
+          },
+          "nics": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/VMNIC"
+            },
+            "description": "Traffic per network device on the host, such as tap100i0. Not in the official API schema."
+          },
+          "ha": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VMHA"
+              }
+            ],
+            "description": "HA manager service status."
+          },
+          "agent": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "QEMU Guest Agent is enabled in config."
+          },
+          "spice": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "QEMU VGA configuration supports spice."
+          },
+          "clipboard": {
+            "type": "string",
+            "description": "Enable a specific clipboard. If not set, depending on the display type the SPICE one will be added."
+          },
+          "uid": {
+            "type": "string",
+            "description": "Random identifier of the guest, kept across restores and migrations and independent of the VMID."
+          },
+          "ballooninfo": {
+            "description": "Raw result of the 'query-balloon' QMP command. Not in the official API schema."
+          },
+          "blockstat": {
+            "description": "Raw result of the 'query-blockstats' QMP command, per drive. Not in the official API schema."
+          },
+          "proxmox-support": {
+            "description": "Raw result of the 'query-proxmox-support' QMP command. Not in the official API schema."
+          }
+        }
+      },
+      "VMUpdate": {
+        "type": "object",
+        "description": "VMUpdate holds the parameters of VMService.Update. Set only the options to change.",
+        "properties": {
+          "delete": {
+            "type": "string",
+            "description": "A list of settings you want to delete, separated by commas."
+          },
+          "name": {
+            "type": "string",
+            "description": "Set a name for the VM. Only used on the configuration web interface."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description for the VM. Shown in the web-interface VM's summary. This is saved as comment inside the configuration file."
+          },
+          "tags": {
+            "type": "string",
+            "description": "Tags of the VM. This is only meta information."
+          },
+          "cores": {
+            "type": "integer",
+            "description": "The number of cores per socket."
+          },
+          "sockets": {
+            "type": "integer",
+            "description": "The number of CPU sockets."
+          },
+          "cpu": {
+            "type": "string",
+            "description": "Emulated CPU type."
+          },
+          "memory": {
+            "type": "string",
+            "description": "Memory properties. The plain form is the size in MiB, such as \"4096\"."
+          },
+          "ostype": {
+            "type": "string",
+            "description": "Specify guest operating system. One of other, wxp, w2k, w2k3, w2k8, wvista, win7, win8, win10, win11, l24, l26, solaris."
+          },
+          "bios": {
+            "type": "string",
+            "description": "Select BIOS implementation: seabios or ovmf."
+          },
+          "machine": {
+            "type": "string",
+            "description": "Specify the QEMU machine."
+          },
+          "boot": {
+            "type": "string",
+            "description": "Specify guest boot order with the 'order=' sub-property, such as order=scsi0;net0. Usage with no key or 'legacy=' is deprecated."
+          },
+          "scsihw": {
+            "type": "string",
+            "description": "SCSI controller model. One of lsi, lsi53c810, virtio-scsi-pci, virtio-scsi-single, megasas, pvscsi."
+          },
+          "agent": {
+            "type": "string",
+            "description": "Enable/disable communication with the QEMU Guest Agent and its properties."
+          },
+          "onboot": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Specifies whether a VM will be started during system bootup."
+          },
+          "protection": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Sets the protection flag of the VM. This will disable the remove VM and remove disk operations."
+          },
+          "template": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Enable/disable Template."
+          },
+          "digest": {
+            "type": "string",
+            "description": "SHA1 digest of the configuration file. When updating, prevents changes if the current configuration file has a different digest. Not accepted when creating a VM."
+          }
+        },
+        "additionalProperties": {
+          "description": "All other options, by their official name, such as net0, scsi0 or balloon. They are listed on https://pve.proxmox.com/pve-docs/qm.conf.5.html. The value of sshkeys must be URL-encoded.",
+          "type": "string"
+        }
+      },
+      "Verification": {
+        "type": "object",
+        "description": "Verification is the last verification result of a backup on a Proxmox Backup Server.",
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "Last backup verification state."
+          },
+          "upid": {
+            "type": "string",
+            "description": "Last backup verification UPID."
+          }
+        }
+      },
+      "Volume": {
+        "type": "object",
+        "description": "Volume is a disk image, ISO image, backup or other file on a storage. Which fields are set depends on the storage type.",
+        "properties": {
+          "volid": {
+            "type": "string",
+            "description": "Volume identifier."
+          },
+          "content": {
+            "type": "string",
+            "description": "Content type: images, rootdir, iso, vztmpl, backup, snippets or import. Not in the official API schema."
+          },
+          "vtype": {
+            "type": "string",
+            "description": "Volume type, for volumes of VMs and containers: vm-vol, vm-state or ct-vol."
+          },
+          "format": {
+            "type": "string",
+            "description": "Format identifier ('raw', 'qcow2', 'subvol', 'iso', 'tgz' ...)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the volume. Only set by some storage types. Not in the official API schema."
+          },
+          "vmid": {
+            "type": "integer",
+            "description": "VMID of the owner."
+          },
+          "parent": {
+            "type": "string",
+            "description": "Volume identifier of parent (for linked clones)."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Volume size in bytes."
+          },
+          "approximate-size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Approximate volume size in bytes. Present instead of 'size' for storages where determining the exact size has technical limitations. Will typically be an upper bound on the actual size, but the exact semantics depend on the storage plugin."
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Used space. Please note that most storage plugins do not report anything useful here."
+          },
+          "ctime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Creation time (seconds since the UNIX Epoch)."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Optional notes. If they contain multiple lines, only the first one is returned here."
+          },
+          "protected": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Protection status. Currently only supported for backups."
+          },
+          "subtype": {
+            "type": "string",
+            "description": "What was backed up, such as qemu or lxc. Not in the official API schema."
+          },
+          "encrypted": {
+            "type": "string",
+            "description": "Set if the whole backup is encrypted: the fingerprint of the key, or '1'. Only useful for PBS storages."
+          },
+          "verification": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Verification"
+              }
+            ],
+            "description": "Last backup verification result. Only useful for PBS storages."
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "token": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "API token in the form `PVEAPIToken=USER@REALM!TOKENID=SECRET`."
+      }
+    }
+  }
+}
